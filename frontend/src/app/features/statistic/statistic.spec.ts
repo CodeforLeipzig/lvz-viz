@@ -8,20 +8,15 @@ describe('Statistic', () => {
   let fixture: ComponentFixture<Statistic>;
   let httpTestingController: HttpTestingController;
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [Statistic],
-      providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()],
-    }).compileComponents();
+  /**
+   * ngAfterViewInit loads leaflet.heat asynchronously before requesting the dates,
+   * so wait for the requests and flush them before the test module is torn down.
+   */
+  async function createAndFlush(): Promise<ComponentFixture<Statistic>> {
+    const created = TestBed.createComponent(Statistic);
+    created.detectChanges();
+    await created.whenStable();
 
-    httpTestingController = TestBed.inject(HttpTestingController);
-    fixture = TestBed.createComponent(Statistic);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    // ngAfterViewInit loads leaflet.heat asynchronously before requesting the dates,
-    // so wait for the requests and flush them before the test module is torn down
     const minmaxdate = await vi.waitFor(() => httpTestingController.expectOne('./api/minmaxdate'));
     const last7days = httpTestingController.expectOne('./api/last7days');
     minmaxdate.flush([
@@ -33,6 +28,18 @@ describe('Statistic', () => {
       { year: 2021, monthOfYear: 12, dayOfMonth: 31 },
     ]);
     httpTestingController.expectOne((request) => request.url === './api/searchbetween').flush({ content: [] });
+    return created;
+  }
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [Statistic],
+      providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()],
+    }).compileComponents();
+
+    httpTestingController = TestBed.inject(HttpTestingController);
+    fixture = await createAndFlush();
+    component = fixture.componentInstance;
   });
 
   afterEach(() => {
@@ -42,5 +49,13 @@ describe('Statistic', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
     expect(component.dataLoaded).toBe(true);
+  });
+
+  it('should initialize again when recreated, e.g. after switching tabs', async () => {
+    fixture.destroy();
+
+    const recreated = await createAndFlush();
+
+    expect(recreated.componentInstance.dataLoaded).toBe(true);
   });
 });

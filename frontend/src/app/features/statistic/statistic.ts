@@ -98,14 +98,14 @@ export class Statistic implements AfterViewInit {
      * leaflet.heat references L as a global variable. With the esbuild-based Angular builder,
      * the static side-effect import does not expose L globally. Assign an extensible copy of L
      * to window and use a dynamic import so leaflet.heat can find it and modify it at evaluation time.
+     * The module is evaluated only once, so the copy must be kept for later instances, e.g. after switching tabs:
+     * a fresh copy would lack heatLayer.
      */
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (window as any).L = Object.assign({}, L);
+    const globalL = ((window as any).L ??= Object.assign({}, L));
 
     await import('leaflet.heat/dist/leaflet-heat.js');
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const globalL = (window as any).L;
     if (globalL && typeof globalL.heatLayer === 'function') {
       this.heat = globalL.heatLayer([], {
         radius: 25,

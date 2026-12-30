@@ -1,0 +1,4 @@
+# Limits recursive pnpm commands to the root project.
+# Without this file, Dependabot's `pnpm update -r` pulls `frontend/` into the root lockfile.
+packages:
+  - "."

@@ -26,3 +26,9 @@ updates:
         patterns:
           - "@angular/*"
           - "@angular-devkit/*"
+    # Angular supports only a narrow TypeScript range, so bump minor and major versions together with Angular.
+    ignore:
+      - dependency-name: "typescript"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
